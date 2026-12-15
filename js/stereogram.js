@@ -479,5 +479,7 @@
     return canvas;
   }
 
+  Object.keys(PATTERNS).forEach(k => { PATTERNS[k].i18nKey = 'pat.' + k; });
+
   global.Stereo = { render, makePattern, drawToCanvas, PATTERNS, mulberry32 };
 })(window);

@@ -439,7 +439,7 @@
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   function poolFor(set) {
-    if (set === 'mix') return [].concat(...(L.lang === 'en' ? ['shape', 'number', 'alpha'] : ['shape', 'number', 'kana', 'kanji']).map(id => DM.CATEGORIES.find(c => c.id === id).items));
+    if (set === 'mix') return [].concat(...(L.lang === 'ja' ? ['shape', 'number', 'kana', 'kanji'] : ['shape', 'number', 'alpha']).map(id => DM.CATEGORIES.find(c => c.id === id).items));
     return DM.CATEGORIES.find(c => c.id === set).items;
   }
 
@@ -923,9 +923,16 @@
   }
 
   // ---------------- 言語切り替え ----------------
-  $('langLabel').textContent = L.t('lang.switch');
-  $('langShort').textContent = L.t('lang.short');
-  $('langBtn').addEventListener('click', () => L.setLang(L.lang === 'en' ? 'ja' : 'en'));
+  $('langLabel').textContent = L.info.name;
+  $('langShort').textContent = L.info.short;
+  const langSel = $('langSelect');
+  L.LANGS.forEach(l => {
+    const o = document.createElement('option');
+    o.value = l.code; o.textContent = l.name; o.lang = l.html;
+    langSel.appendChild(o);
+  });
+  langSel.value = L.lang;
+  langSel.addEventListener('change', () => L.setLang(langSel.value));
 
   // ---------------- 起動 ----------------
   go(location.hash.slice(1) || 'home');

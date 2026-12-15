@@ -338,6 +338,8 @@
   ];
 
   const ALL = [].concat(ART, SOLIDS, SHAPES, DIGITS, ALPHA, KANA, KANJI);
+  // 各言語の名前を引くためのキー（js/i18n.js の I18N.name）
+  CATEGORIES.forEach(c => { c.i18nKey = 'cat.' + c.id; c.items.forEach(s => { s.i18nKey = 'shape.' + s.id; }); });
   const byId = {};
   ALL.forEach(s => { byId[s.id] = s; });
 

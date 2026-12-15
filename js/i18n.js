@@ -1,24 +1,58 @@
 /*
- * 多言語対応（日本語 / English）
+ * 多言語対応（15 言語）
  * - HTML内の静的テキスト: data-i18n="key"（innerHTML を置換）、data-i18n-attr="attr:key;attr2:key2"
- * - 日本語は HTML にそのまま書き、英語のみここで定義する
+ * - 日本語は HTML にそのまま書き、英語はここで定義する
+ * - そのほかの 13 言語は js/locales/<code>.js（window.I18N_PACKS）。ない文言は英語で表示する
  * - JS で生成するテキスト: I18N.t(key, ...args)
  */
 (function (global) {
   'use strict';
 
+  // code: アプリ内の言語コード / html: <html lang> / name: 自分の言語での名前 / short: 狭い画面用の表示
+  const LANGS = [
+    { code: 'ja', html: 'ja', name: '日本語', short: 'JA' },
+    { code: 'en', html: 'en', name: 'English', short: 'EN' },
+    { code: 'es', html: 'es-419', name: 'Español', short: 'ES' },
+    { code: 'pt', html: 'pt-BR', name: 'Português', short: 'PT' },
+    { code: 'de', html: 'de', name: 'Deutsch', short: 'DE' },
+    { code: 'fr', html: 'fr', name: 'Français', short: 'FR' },
+    { code: 'it', html: 'it', name: 'Italiano', short: 'IT' },
+    { code: 'ko', html: 'ko', name: '한국어', short: 'KO' },
+    { code: 'zh-TW', html: 'zh-TW', name: '繁體中文', short: '中文' },
+    { code: 'id', html: 'id', name: 'Bahasa Indonesia', short: 'ID' },
+    { code: 'ru', html: 'ru', name: 'Русский', short: 'RU' },
+    { code: 'vi', html: 'vi', name: 'Tiếng Việt', short: 'VI' },
+    { code: 'tr', html: 'tr', name: 'Türkçe', short: 'TR' },
+    { code: 'th', html: 'th', name: 'ไทย', short: 'TH' },
+    { code: 'ar', html: 'ar', name: 'العربية', short: 'AR', rtl: true }
+  ];
+  const CODES = LANGS.map(l => l.code);
+
+  // ブラウザ・端末の言語名を、アプリの言語コードに合わせる（例: es-MX → es、zh-Hant-TW → zh-TW、in → id）
+  function match(tag) {
+    if (!tag) return null;
+    tag = String(tag).replace('_', '-');
+    const low = tag.toLowerCase();
+    if (low.startsWith('zh')) return /(tw|hk|mo|hant)/.test(low) ? 'zh-TW' : null;
+    const base = low.split('-')[0] === 'in' ? 'id' : low.split('-')[0];
+    return CODES.includes(base) ? base : null;
+  }
+
   function detect() {
     try {
-      const q = new URLSearchParams(location.search).get('lang');
-      if (q === 'ja' || q === 'en') return q;
-      const saved = localStorage.getItem('stereo.lang');
-      if (saved === 'ja' || saved === 'en') return saved;
+      const q = match(new URLSearchParams(location.search).get('lang'));
+      if (q) return q;
+      const saved = match(localStorage.getItem('stereo.lang'));
+      if (saved) return saved;
     } catch (e) { /* ignore */ }
-    const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'ja';
-    return /^ja/i.test(nav) ? 'ja' : 'en';
+    const list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'ja'];
+    for (const tag of list) { const m = match(tag); if (m) return m; }
+    return 'en';
   }
 
   const lang = detect();
+  const info = LANGS.find(l => l.code === lang);
+  const PACK = (global.I18N_PACKS && global.I18N_PACKS[lang]) || null;
 
   // ---------- 静的テキスト（英語） ----------
   const STATIC_EN = {
@@ -125,7 +159,6 @@
       'ill.reveal': '種明かし', 'ill.back': '元に戻す',
       'ill.near': '手前', 'ill.far': '奥…のはず',
       'ill.remain': (n) => `あと ${n} 秒`, 'ill.pressReveal': '「種明かし」を押してください',
-      'lang.switch': 'English', 'lang.short': 'EN',
       'url.privacy': 'https://techgym.jp/privacy-policy/',
       'retry.left': (n) => `（残り${n}回）`, 'res.retries': 'やり直し', 'fb.wrong': '不正解…',
       'share.text': (c, t, acc, avg, r) => `3D視力回復 ステレオグラムで立体視トレーニング！正解 ${c}/${t}（${acc}%）` + (avg ? `・見えるまで平均 ${avg}秒` : '') + (r ? `・やり直し ${r}回` : ''),
@@ -150,7 +183,6 @@
       'ill.reveal': 'Reveal', 'ill.back': 'Back',
       'ill.near': 'Near', 'ill.far': 'Far…supposedly',
       'ill.remain': (n) => `${n} s left`, 'ill.pressReveal': 'Now press “Reveal”',
-      'lang.switch': '日本語', 'lang.short': 'JA',
       'url.privacy': 'https://techgym.jp/privacy-policy-en/',
       'retry.left': (n) => `(${n} left)`, 'res.retries': 'Retries', 'fb.wrong': 'Not quite…',
       'share.text': (c, t, acc, avg, r) => `Stereo vision training with 3D Eye Training! ${c}/${t} correct (${acc}%)` + (avg ? `, avg. ${avg}s to see` : '') + (r ? `, ${r} retr${r === 1 ? 'y' : 'ies'}` : ''),
@@ -159,43 +191,70 @@
     }
   };
 
+  // 「{0} 件」のようなテンプレートに値を入れる
+  function format(tpl, args) {
+    return String(tpl).replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : ''));
+  }
+
   function t(key) {
     const args = Array.prototype.slice.call(arguments, 1);
-    const v = (DYN[lang] && DYN[lang][key] !== undefined) ? DYN[lang][key] : DYN.ja[key];
+    if (key === 'url.privacy') return lang === 'ja' ? DYN.ja[key] : DYN.en[key];
+    if (PACK && PACK.dyn && PACK.dyn[key] !== undefined) {
+      const v = PACK.dyn[key];
+      if (key === 'share.text') {
+        // share.text + （平均があれば）share.avg + （やり直しがあれば）share.retries を 1 文にする
+        const [c, tt, acc, avg, r] = args;
+        return format(v, [c, tt, acc]) + (avg && PACK.dyn['share.avg'] ? format(PACK.dyn['share.avg'], [avg]) : '') +
+          (r && PACK.dyn['share.retries'] ? format(PACK.dyn['share.retries'], [r]) : '');
+      }
+      return Array.isArray(v) ? v : format(v, args);
+    }
+    const table = lang === 'ja' ? DYN.ja : DYN.en;
+    const v = table[key] !== undefined ? table[key] : DYN.en[key];
     return typeof v === 'function' ? v.apply(null, args) : (v !== undefined ? v : key);
   }
 
-  /** オブジェクトの表示名（英語なら en / nameEn を優先） */
+  /** オブジェクトの表示名。i18nKey（例: shape.heart / ill.necker）で各言語の名前を引く */
   function name(obj, field) {
     if (!obj) return '';
     field = field || 'name';
-    if (lang === 'en') {
-      const en = obj[field + 'En'] || (field === 'name' ? obj.en : undefined);
-      if (en) return en;
+    if (lang === 'ja') return obj[field];
+    if (PACK && PACK.names && obj.i18nKey) {
+      const k = (field === 'name' && !obj.i18nKey.startsWith('ill.')) ? obj.i18nKey : obj.i18nKey + '.' + field;
+      if (PACK.names[k]) return PACK.names[k];
     }
-    return obj[field];
+    const en = obj[field + 'En'] || (field === 'name' ? obj.en : undefined);
+    return en || obj[field];
+  }
+
+  function staticText(key) {
+    if (PACK && PACK.static && PACK.static[key] !== undefined) return PACK.static[key];
+    return STATIC_EN[key];
   }
 
   function apply(root) {
     root = root || document;
-    document.documentElement.lang = lang;
+    document.documentElement.lang = info.html;
+    document.documentElement.dir = info.rtl ? 'rtl' : 'ltr';
     if (lang === 'ja') return;
     root.querySelectorAll('[data-i18n]').forEach(el => {
-      const v = STATIC_EN[el.getAttribute('data-i18n')];
+      const v = staticText(el.getAttribute('data-i18n'));
       if (v !== undefined) el.innerHTML = v;
     });
     root.querySelectorAll('[data-i18n-attr]').forEach(el => {
       el.getAttribute('data-i18n-attr').split(';').forEach(pair => {
         const [attr, key] = pair.split(':');
-        if (STATIC_EN[key] !== undefined) el.setAttribute(attr, STATIC_EN[key]);
+        const v = staticText(key);
+        if (v !== undefined) el.setAttribute(attr, v);
       });
     });
-    document.title = STATIC_EN['meta.title'];
+    document.title = staticText('meta.title');
     const md = document.querySelector('meta[name="description"]');
-    if (md) md.setAttribute('content', STATIC_EN['meta.desc']);
+    if (md) md.setAttribute('content', staticText('meta.desc'));
   }
 
   function setLang(l) {
+    if (!CODES.includes(l)) return;
     try { localStorage.setItem('stereo.lang', l); } catch (e) { /* ignore */ }
     const url = new URL(location.href);
     if (url.searchParams.has('lang')) {
@@ -206,5 +265,5 @@
     }
   }
 
-  global.I18N = { lang, t, name, apply, setLang };
+  global.I18N = { lang, info, LANGS, t, name, apply, setLang, format };
 })(window);

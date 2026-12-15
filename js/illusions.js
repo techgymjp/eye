@@ -429,5 +429,6 @@
     }
   ];
 
+  LIST.forEach(it => { it.i18nKey = 'ill.' + it.id; });
   global.Illusions = { LIST };
 })(window);

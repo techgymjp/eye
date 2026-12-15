@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">3D視力回復</string>
-    <string name="title_activity_main">3D視力回復</string>
+    <string name="app_name">3D Eye</string>
+    <string name="title_activity_main">3D Eye</string>
     <string name="package_name">jp.techgym.eye</string>
     <string name="custom_url_scheme">jp.techgym.eye</string>
     <!-- AdMob のアプリ ID（AdMob の Android アプリ「3D視力回復」） -->

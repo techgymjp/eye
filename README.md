@@ -5,7 +5,7 @@ Web 版はビルド不要の静的サイトで、GitHub Pages（`main` ブラン
 Android アプリ版（Capacitor）もこのリポジトリから作ります（下の「Android アプリ」）。
 
 ## 機能
-- **日本語 / English** … ブラウザの言語設定で自動切り替え。ヘッダーの🌐ボタン、または URL に `?lang=en` / `?lang=ja` で指定可能（英語版のトレーニングはA〜Zのアルファベット問題）
+- **15 言語** … 日本語・英語・スペイン語（中南米）・ポルトガル語（ブラジル）・ドイツ語・フランス語・イタリア語・韓国語・中国語（繁体字）・インドネシア語・ロシア語・ベトナム語・トルコ語・タイ語・アラビア語（右から左）。端末の言語で自動選択し、ヘッダーの🌐から切り替え。URL の `?lang=es` などでも指定可能（日本語以外のトレーニングは A〜Z のアルファベット問題）
 - **3Dアート ギャラリー** … 3Dアート18種・立体8種・図形・数字・ひらがな・漢字など80種類以上。オリジナル文字の3D化、PNG保存、全画面表示
 - **トレーニング** … 隠れた絵を4択で当てるクイズ。見えるまでの時間・正解率を記録
 - **遠近トレーニング** … 浮き沈み／左右／回転／呼吸リズムで動くアニメーション・ステレオグラム
@@ -25,7 +25,9 @@ python3 -m http.server 8000
 - `js/stereogram.js` … SIRDS生成エンジン（Thimblebyらのアルゴリズム、隠面処理付き）
 - `js/depthmaps.js` … 奥行きマップ（3Dアート・図形・文字）
 - `js/illusions.js` … 騙し絵・錯視
-- `js/i18n.js` … 多言語対応（日本語はHTMLに記述、英語訳をここに定義）
+- `js/i18n.js` … 多言語対応（日本語は HTML に記述、英語はここに定義）
+- `i18n/<code>.json` … 13 言語の翻訳の元（アプリの文言とストア画像のキャプション）。`node scripts/build-locales.js` で `js/locales/<code>.js` を作る
+- `i18n/store.json` … ストア画像用：Google Play に登録済みの各言語のタイトルと、日本語・英語のキャプション
 - `js/sound.js` … BGM・効果音（Web Audio API）
 - `js/app.js` … 画面・トレーニング・記録・アプリ用の処理（戻るボタン・シェアなど）
 - `js/ads.js` … Google AdMob 広告（Android アプリのときだけ動く）
@@ -92,3 +94,14 @@ GitHub Actions（`.github/workflows/android.yml`）が push のたびにビル�
 
 著作権はテックジム株式会社に帰属します（All rights reserved）。許可なく複製・改変・再配布すること、Web サイトやアプリ（Google Play、App Store など）として公開・販売すること、名前・ロゴ・アイコン・画像を使うことを禁止します。
 テックジムの受講生が学習目的で複製・改変することは許可します（アプリストアでの公開・広告の掲載・販売などの商用利用は不可、著作権表示は残すこと）。詳しくは [LICENSE](LICENSE) をご覧ください。
+
+## ストア画像（15 言語）
+
+`fastlane/metadata/android/<locale>/images/` に、言語ごとのスクリーンショット 6 枚（`phoneScreenshots/1.png`〜`6.png`、1080×1920、上にその言語のキャプション）とフィーチャーグラフィック（`featureGraphic.png`、1024×500、Google Play に登録済みのその言語のタイトル）があります。
+
+```bash
+npm run build:app && node scripts/store/shoot-locales.js          # 全言語
+npm run build:app && node scripts/store/shoot-locales.js th ar    # 一部の言語だけ
+```
+
+タイ語・アラビア語・韓国語・中国語（繁体字）を描くには Noto フォント（`fonts-noto-core` `fonts-noto-cjk`）が必要です。

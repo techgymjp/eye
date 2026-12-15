@@ -113,6 +113,7 @@
     }
   };
 
+  Object.keys(TRACKS).forEach(k => { TRACKS[k].i18nKey = 'track.' + k; });
   let bgmTimer = null, nextBar = 0, barIndex = 0, nextBell = 0;
   let activeVoices = [];
 

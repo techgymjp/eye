@@ -1,18 +1,39 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-body{margin:0} #c{position:relative;width:1024px;height:500px;overflow:hidden;font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+body{margin:0} #c{position:relative;width:1024px;height:500px;overflow:hidden;font-family:system-ui,"Noto Sans","Noto Sans CJK JP",sans-serif}
+:lang(ja) #c{font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif} :lang(ko) #c{font-family:"Noto Sans CJK KR",sans-serif} :lang(zh-TW) #c{font-family:"Noto Sans CJK TC",sans-serif} :lang(th) #c{font-family:"Noto Sans Thai",sans-serif} :lang(ar) #c{font-family:"Noto Sans Arabic",sans-serif}
+h1 .main{display:inline-block;white-space:nowrap} h1 small{white-space:nowrap;overflow:visible} .panel h1,.panel p{max-width:100%}
 canvas{position:absolute;left:0;top:0}
-.panel{position:absolute;right:0;top:0;bottom:0;width:520px;background:linear-gradient(90deg,rgba(14,28,49,0) 0%,rgba(14,28,49,.55) 14%,rgba(14,28,49,.9) 30%,#0e1c31 48%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 28px 0 128px;box-sizing:border-box}
+.panel{position:absolute;right:0;top:0;bottom:0;width:560px;background:linear-gradient(90deg,rgba(14,28,49,0) 0%,rgba(14,28,49,.55) 14%,rgba(14,28,49,.9) 30%,#0e1c31 48%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 26px 0 118px;box-sizing:border-box}
 .logo{width:96px;height:96px;border-radius:22px;margin-bottom:18px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-h1{margin:0;white-space:nowrap;font-size:40px;line-height:1.15;font-weight:900;letter-spacing:.02em}
+h1{margin:0;white-space:nowrap;overflow:hidden;font-size:40px;line-height:1.15;font-weight:900;letter-spacing:.02em}
 h1 small{display:block;font-size:24px;font-weight:700;opacity:.85;margin-top:6px;letter-spacing:.12em}
 p{margin:16px 0 0;white-space:nowrap;font-size:19px;font-weight:700;color:#ffd34d}
 </style></head><body><div id="c"><canvas id="s"></canvas>
 <div class="panel"><img class="logo" src="icon.png"><h1 id="t"></h1><p id="sub"></p></div></div>
 <script src="js/stereogram.js"></script><script src="js/depthmaps.js"></script>
 <script>
-const lang = new URLSearchParams(location.search).get('l');
-document.getElementById('t').innerHTML = lang === 'en' ? '3D Eye Training<small>STEREOGRAMS</small>' : '3D視力回復<small>ステレオグラム</small>';
-document.getElementById('sub').textContent = lang === 'en' ? 'Watch pictures pop out in 3D!' : '見つめると、絵が立体に浮かび上がる！';
+const prm = new URLSearchParams(location.search);
+const lang = prm.get('l');
+// t: タイトル（Google Play に登録済みのものをそのまま）／g: ひとこと／hl: 言語（フォント選び用）／dir: rtl なら右から左
+const title = prm.get('t') || (lang === 'en' ? '3D Eye Training: Stereograms' : '3D視力回復：ステレオグラム');
+const tag = prm.get('g') || (lang === 'en' ? 'Watch pictures pop out in 3D!' : '見つめると、絵が立体に浮かび上がる！');
+document.documentElement.lang = prm.get('hl') || (lang === 'en' ? 'en' : 'ja');
+if (prm.get('dir') === 'rtl') document.querySelector('.panel').dir = 'rtl';
+// タイトルはコロン（: ：）の後ろで改行して 2 段にする（文字はそのまま）
+const m = title.match(/^(.*?[:：])\s*(.+)$/);
+const h1 = document.getElementById('t');
+const main = document.createElement('span');
+main.className = 'main';
+main.textContent = m ? m[1] : title;
+h1.appendChild(main);
+if (m) { const sm = document.createElement('small'); sm.textContent = m[2]; h1.appendChild(sm); }
+document.getElementById('sub').textContent = tag;
+// 長いタイトルは 1 行に収まるまで文字を小さくする（1 段目だけを測る）
+for (let fs = 40; fs > 20 && main.getBoundingClientRect().width > h1.clientWidth + 1; fs -= 1) h1.style.fontSize = fs + 'px';
+const sm2 = h1.querySelector('small');
+if (sm2) for (let fs = 24; fs > 14 && sm2.scrollWidth > sm2.clientWidth + 1; fs -= 1) sm2.style.fontSize = fs + 'px';
+const sub = document.getElementById('sub');
+for (let fs = 19; fs > 13 && sub.scrollWidth > sub.clientWidth + 1; fs -= 1) sub.style.fontSize = fs + 'px';
 const w = 1024, h = 500, period = 92;
 const depth = DepthMaps.build(DepthMaps.byId['a-hearts'], w, h, { region: 0.55 });
 // 右側（文字の下）は平らにする

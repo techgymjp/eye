@@ -1,0 +1,57 @@
+{
+ "_note": "ストア画像（scripts/store/shoot-locales.js）用。titles は Google Play に登録済みのタイトル（2026-12-14 にストアから取得）。日本語・英語のキャプションはここ、ほかの言語は i18n/<code>.json の store にある",
+ "locales": {
+  "ja-JP": "ja",
+  "en-US": "en",
+  "es-419": "es",
+  "pt-BR": "pt",
+  "de-DE": "de",
+  "fr-FR": "fr",
+  "it-IT": "it",
+  "ko-KR": "ko",
+  "zh-TW": "zh-TW",
+  "id": "id",
+  "ru-RU": "ru",
+  "vi": "vi",
+  "tr-TR": "tr",
+  "th": "th",
+  "ar": "ar"
+ },
+ "titles": {
+  "ja-JP": "3D視力回復 ステレオグラム：立体視・錯視で目のトレーニング",
+  "en-US": "3D Eye Training: Stereograms",
+  "es-419": "Ojos 3D: Estereogramas",
+  "pt-BR": "Olhos 3D: Estereogramas",
+  "de-DE": "3D-Augentraining: Stereogramme",
+  "fr-FR": "Yeux 3D : stéréogrammes",
+  "it-IT": "Occhi 3D: stereogrammi",
+  "ko-KR": "3D 눈 운동: 스테레오그램",
+  "zh-TW": "3D護眼訓練：立體圖",
+  "id": "Latihan Mata 3D: Stereogram",
+  "ru-RU": "3D-тренинг глаз: стереограммы",
+  "vi": "Luyện mắt 3D: Ảnh lập thể",
+  "tr-TR": "3D Göz Egzersizi: Stereogram",
+  "th": "ฝึกสายตา 3D: ภาพสเตอริโอแกรม",
+  "ar": "تمارين العين 3D: ستيريوغرام"
+ },
+ "captions": {
+  "ja": {
+   "cap.1": "見つめると、絵が立体に浮かび上がる",
+   "cap.2": "80種類以上の3Dアートと15種の模様",
+   "cap.3": "隠れた絵を当てる立体視クイズ",
+   "cap.4": "近づく・遠ざかる立体を目で追う",
+   "cap.5": "15種の騙し絵を種明かし付きで",
+   "cap.6": "連続日数とトレーニング時間を記録",
+   "tagline": "見つめると、絵が立体に浮かび上がる！"
+  },
+  "en": {
+   "cap.1": "Gaze softly and pictures pop out in 3D",
+   "cap.2": "80+ 3D images in 15 colorful patterns",
+   "cap.3": "Find the hidden picture in a quick quiz",
+   "cap.4": "Follow moving 3D shapes near and far",
+   "cap.5": "15 optical illusions, each explained",
+   "cap.6": "Track your streak and training time",
+   "tagline": "Watch pictures pop out in 3D!"
+  }
+ }
+}
