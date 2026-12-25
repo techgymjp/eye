@@ -11,7 +11,9 @@
   const ADS = window.Ads || { available: false, canReward: false, showing: false, privacyOptionsRequired: false,
     initDone: Promise.resolve(), showInterstitial: () => Promise.resolve(), showRewarded: () => Promise.resolve('unavailable'),
     setBanner: () => {}, showPrivacyOptions: () => Promise.resolve() };
-  const SHARE_URL = 'https://techgym.jp/column/claude-code-stereogram/';
+  // シェアで共有する URL は Web 版（GitHub Pages）。共有文の最後にハッシュタグ #techgym を付ける（全言語共通）
+  const SHARE_URL = 'https://techgymjp.github.io/eye/';
+  const SHARE_TAG = '#techgym';
   const ST = window.Stereo;
 
   // ---------------- 保存ユーティリティ ----------------
@@ -625,7 +627,8 @@
   async function shareResult() {
     const r = train.result;
     if (!r) return;
-    const text = L.t('share.text', r.c, r.t, r.acc, r.avg, r.r);
+    let text = L.t('share.text', r.c, r.t, r.acc, r.avg, r.r);
+    if (!text.includes(SHARE_TAG)) text += ' ' + SHARE_TAG;   // 二重に付けない
     const msg = $('shareMsg');
     const nativeShare = plugin('Share');
     if (nativeShare) {
