@@ -1,5 +1,6 @@
 // Google Play の 15 言語分のストア画像を作る
 //   npm run build:app && node scripts/store/shoot-locales.js [locale ...]
+//   FG_ONLY=1 node scripts/store/shoot-locales.js   … フィーチャーグラフィックだけ作り直す（スクリーンショットはそのまま）
 // 出力（fastlane の決まりの場所）:
 //   fastlane/metadata/android/<locale>/images/phoneScreenshots/1.png … 6.png（1080×1920、上にその言語のキャプション帯）
 //   fastlane/metadata/android/<locale>/images/featureGraphic.png（1024×500、Google Play に登録済みのその言語のタイトル）
@@ -78,6 +79,7 @@ function composeHtml(png, text, hl, rtl) {
   await new Promise(r => server.listen(PORT, r));
   const b = await chromium.launch();
   const report = [];
+  const FG_ONLY = process.env.FG_ONLY === '1';
   for (const loc of locales) {
     const code = store.locales[loc];
     const hl = HTML_LANG[code] || code;
@@ -85,6 +87,9 @@ function composeHtml(png, text, hl, rtl) {
     const cap = captionsFor(code);
     const dir = path.join(root, 'fastlane', 'metadata', 'android', loc, 'images');
     const shotsDir = path.join(dir, 'phoneScreenshots');
+    const shots = [];
+    const errs = [];
+    if (!FG_ONLY) {
     fs.rmSync(shotsDir, { recursive: true, force: true });
     fs.mkdirSync(shotsDir, { recursive: true });
 
@@ -96,9 +101,8 @@ function composeHtml(png, text, hl, rtl) {
       localStorage.setItem('stereo.sound', JSON.stringify({ bgm: false, bgmSet: true, sfx: true, bgmVol: .5, sfxVol: .6, track: 'calm' }));
     }, [records(), code]);
     const p = await ctx.newPage();
-    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    p.on('pageerror', e => errs.push(e.message));
     const scrollTo = (sel, off) => p.evaluate(([s, o]) => { const el = document.querySelector(s); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - o); }, [sel, off]);
-    const shots = [];
     const grab = async () => shots.push(await p.screenshot());
 
     // 1. ホーム
@@ -134,6 +138,7 @@ function composeHtml(png, text, hl, rtl) {
       await cp.screenshot({ path: path.join(shotsDir, `${i + 1}.png`) });
     }
     await cp.close();
+    }
 
     // フィーチャーグラフィック
     const fp = await b.newPage({ viewport: { width: 1024, height: 500 } });
@@ -141,7 +146,7 @@ function composeHtml(png, text, hl, rtl) {
     await fp.goto(BASE + 'fg.html?' + q); await fp.waitForTimeout(900);
     await fp.locator('#c').screenshot({ path: path.join(dir, 'featureGraphic.png') });
     await fp.close();
-    report.push(`${loc}: screenshots ${shots.length}, featureGraphic 1${errs.length ? ', errors: ' + errs.join(' / ') : ''}`);
+    report.push(`${loc}: screenshots ${FG_ONLY ? 'kept' : shots.length}, featureGraphic 1${errs.length ? ', errors: ' + errs.join(' / ') : ''}`);
     console.log(report[report.length - 1]);
   }
   await b.close();
