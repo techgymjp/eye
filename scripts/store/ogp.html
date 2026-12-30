@@ -1,0 +1,95 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#000} canvas{display:block}</style></head>
+<body>
+<canvas id="c" width="1200" height="630"></canvas>
+<script src="js/stereogram.js"></script>
+<script src="js/depthmaps.js"></script>
+<script>
+// Web 版のシェア用画像（ogp.jpg、1200×630）。文字・ロゴは入れない（全言語共通で使うため）。
+// 左はステレオグラムの模様、右へ行くほど、模様に隠れている立体（浮かぶハート）が陰影つきで見えてくる。
+//   node scripts/store/make-ogp.js で作る
+const W = 1200, H = 630;
+// 奥行きの絵：右に大きなハート、まわりに奥行きの違う小さなハート（ふくらんだ形にするため中心を明るく）
+function heartPath(ctx, cx, cy, s) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + s * 0.95);
+  ctx.bezierCurveTo(cx - s * 1.5, cy + s * 0.05, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
+  ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.5, cy + s * 0.05, cx, cy + s * 0.95);
+  ctx.closePath();
+}
+const HEARTS = [
+  // [中心x, 中心y, 大きさ, 奥行き(1=手前)]
+  [0.74, 0.50, 0.25, 1.00],
+  [0.52, 0.24, 0.09, 0.62], [0.93, 0.18, 0.08, 0.58], [0.95, 0.80, 0.09, 0.70],
+  [0.55, 0.80, 0.08, 0.66], [0.20, 0.35, 0.12, 0.80], [0.33, 0.75, 0.10, 0.72]
+];
+const scene = { draw(ctx, w, h) {
+  for (const [x, y, sz, d] of HEARTS) {
+    const cx = x * w, cy = y * h, s = sz * h;
+    const g = ctx.createRadialGradient(cx - s * 0.1, cy - s * 0.15, s * 0.05, cx, cy, s * 1.25);
+    const c = (v) => { const k = Math.round(v * 255); return `rgb(${k},${k},${k})`; };
+    g.addColorStop(0, c(d)); g.addColorStop(0.7, c(d * 0.82)); g.addColorStop(1, c(d * 0.55));
+    ctx.fillStyle = g;
+    heartPath(ctx, cx, cy, s);
+    ctx.fill();
+  }
+} };
+const depth = DepthMaps.build(scene, W, H, { region: 1 });
+
+// 1. ステレオグラム（カラフル図形の模様）
+const st = document.createElement('canvas');
+Stereo.drawToCanvas(st, depth, W, H, { period: 120, mu: 0.3, dotSize: 1 }, Stereo.makePattern('jewel', W, H, 120, 3));
+
+// 2. 隠れている立体を、光を当てた立体として描く
+const rel = document.createElement('canvas');
+rel.width = W; rel.height = H;
+const rc = rel.getContext('2d');
+const img = rc.createImageData(W, H);
+const L = [-0.45, -0.6, 0.66];                     // 左上から当たる光
+const n = Math.hypot(...L); L[0] /= n; L[1] /= n; L[2] /= n;
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    const z = depth[i];
+    const zx = (depth[i + (x < W - 1 ? 1 : 0)] - depth[i - (x > 0 ? 1 : 0)]) * 40;
+    const zy = (depth[i + (y < H - 1 ? W : 0)] - depth[i - (y > 0 ? W : 0)]) * 40;
+    let nx = -zx, ny = -zy, nz = 1;
+    const len = Math.hypot(nx, ny, nz); nx /= len; ny /= len; nz /= len;
+    const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    const spec = Math.pow(Math.max(0, nz * 0.9 + dif * 0.1), 40) * 0.25;
+    let r, g, b;
+    if (z < 0.02) {
+      // 背景：奥行きのない面は、青から紫のグラデーション
+      const t = y / H, u = x / W;
+      r = 50 + 70 * t + 20 * u; g = 92 + 10 * t; b = 170 + 30 * t;
+    } else {
+      // 手前ほど明るいピンク、奥ほど紫がかった赤
+      const sh = 0.45 + 0.7 * dif;
+      r = 255 * sh + 255 * spec;
+      g = (60 + 90 * z) * sh + 255 * spec;
+      b = (110 + 50 * (1 - z)) * sh + 255 * spec;
+    }
+    const o = i * 4;
+    img.data[o] = Math.min(255, r); img.data[o + 1] = Math.min(255, g); img.data[o + 2] = Math.min(255, b); img.data[o + 3] = 255;
+  }
+}
+rc.putImageData(img, 0, 0);
+
+// 3. 左は模様、右へなめらかに立体へ切り替える
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+ctx.drawImage(st, 0, 0);
+const mask = document.createElement('canvas');
+mask.width = W; mask.height = H;
+const mc = mask.getContext('2d');
+mc.drawImage(rel, 0, 0);
+mc.globalCompositeOperation = 'destination-in';
+const grad = mc.createLinearGradient(W * 0.30, 0, W * 0.56, 0);
+grad.addColorStop(0, 'rgba(0,0,0,0)');
+grad.addColorStop(1, 'rgba(0,0,0,1)');
+mc.fillStyle = grad;
+mc.fillRect(0, 0, W, H);
+ctx.drawImage(mask, 0, 0);
+document.title = 'done';
+</script>
+</body></html>
